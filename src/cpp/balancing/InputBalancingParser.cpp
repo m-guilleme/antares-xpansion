@@ -110,7 +110,7 @@ void InputBalancingParser::parseDecommissioningCandidatesTypes()
                                                               "decommissioning_potential",
                                                               context);
         optionalField(typeData, "decommissioning_cost", type->decommissioningCost);
-        type->units = requireField<double>(typeData, "units", context);
+        type->units = requireField<int>(typeData, "units", context);
         decommissioningCandidatesTypes[typeName] = std::move(type);
     }
 }
