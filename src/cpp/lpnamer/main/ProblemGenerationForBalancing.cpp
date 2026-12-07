@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <iterator>
+#include <mutex>
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
+#include <tbb/parallel_for_each.h>
 #include <utility>
 
 #include "antares-xpansion/lpnamer/main/BalancingCandidatesUtils.h"
@@ -112,30 +115,53 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
                      [&](const std::string&, const std::string&, CandidateBase& c)
                      { c.prepareBoundsData(pbIds); });
 
-    logger->display_message("Get candidates indices and marginal cost, and candidate bounds data",
-                            LogUtils::LOGLEVEL::INFO,
-                            PROBLEM_GENERATION_LOGGER_CONTEXT);
     XpansionProblemsFromAntaresProvider adapter(lps);
-    bool isFirstProblem = true;
-    for (const auto& [pbId, _]: lps.weeklyProblems)
-    {
-        auto problem = adapter.provideProblem(problemManager->solverName() == SolverConfig("xpress")
-                                                ? "xpress"
-                                                : "CBC",
-                                              problemManager->solverLogManager(),
-                                              pbId);
+    const std::string solverName = problemManager->solverName() == SolverConfig("xpress") ? "xpress"
+                                                                                          : "CBC";
+    const std::vector<Antares::Solver::WeeklyProblemId> orderedPbIds(pbIds.begin(), pbIds.end());
+    std::mutex problemManagerMutex; // ProblemManager::setProblem is not thread safe
 
-        // Variable indices and marginal costs are read from the first problem only
-        if (isFirstProblem)
-        {
-            fillDispProdVarIndicesAndMarginalCosts(problem, areas);
-            isFirstProblem = false;
-        }
+    // Compute the candidates bounds data from a problem, then hand it to the problem manager
+    auto computeBoundsAndStore =
+      [&](const Antares::Solver::WeeklyProblemId& pbId, const std::shared_ptr<Problem>& problem)
+    {
+        // Each thread only writes the boundsData entry of its own pbId (created beforehand)
         forEachCandidate(areas,
                          [&](const std::string&, const std::string&, CandidateBase& c)
                          { c.computeAndSetOneWeekCapacityData(pbId, problem); });
-
+        std::lock_guard lock(problemManagerMutex);
         problemManager->setProblem(pbId, problem);
+    };
+
+    if (!orderedPbIds.empty())
+    {
+        // Variable indices and marginal costs are read from the first problem only, and must be
+        // known before any bounds data is computed: this problem is handled alone
+        const auto& firstPbId = orderedPbIds.front();
+        auto firstProblem = adapter.provideProblem(solverName,
+                                                   problemManager->solverLogManager(),
+                                                   firstPbId);
+
+        logger->display_message("Get candidates indices and marginal cost",
+                                LogUtils::LOGLEVEL::INFO,
+                                PROBLEM_GENERATION_LOGGER_CONTEXT);
+        fillDispProdVarIndicesAndMarginalCosts(firstProblem, areas);
+        computeBoundsAndStore(firstPbId, firstProblem);
+
+        tbb::parallel_for_each(
+          std::next(orderedPbIds.begin()),
+          orderedPbIds.end(),
+          [&](const Antares::Solver::WeeklyProblemId& pbId)
+          {
+              auto problem = adapter.provideProblem(solverName,
+                                                    problemManager->solverLogManager(),
+                                                    pbId);
+              logger->display_message("Get candidate bounds data for "
+                                        + problemManager->getPbNameFromId(pbId),
+                                      LogUtils::LOGLEVEL::INFO,
+                                      PROBLEM_GENERATION_LOGGER_CONTEXT);
+              computeBoundsAndStore(pbId, problem);
+          });
     }
 
     forEachCandidate(areas,
