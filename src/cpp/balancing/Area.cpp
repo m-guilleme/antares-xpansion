@@ -119,7 +119,8 @@ bool Area::maxOscillationReached() const
 template<typename T>
 double Area::extraCost(const Candidate<T>& candidate)
 {
-    return candidate.installedCapacity * candidate.type->unitCost();
+    return std::abs(candidate.initInstalledCapacity - candidate.installedCapacity)
+           * candidate.type->unitCost();
 }
 
 void Area::updateCandidatesRentabilityPerProblem(const CapacityAction& action,

@@ -593,7 +593,7 @@ TEST_F(BalancingTest, computeNonNullRentabilityForCandidates)
                                         0,
                                         1000,
                                         CapacityAction::DECOMMISSIONING,
-                                        -832);
+                                        -3832);
 }
 
 TEST_F(BalancingTest, computeNullRentabilityForCandidate)
