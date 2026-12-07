@@ -30,9 +30,24 @@ public:
                                                     /// from disk, problem formats, etc.
     Logger logger;                                  /// Logger used
 
-private:
+protected:
+    /// Tag used by derived classes to postpone the loading of the problems until their own
+    /// members are initialized (virtual calls are not dispatched from a base constructor)
+    struct DeferLoading
+    {
+    };
+
+    ProblemGenerationOptimSimu(ConfigurationManager::ConfigDirectories directories,
+                               Logger logger,
+                               std::shared_ptr<ProblemManager> problemManager,
+                               DeferLoading,
+                               unsigned int startWeek = 1,
+                               unsigned int endWeek = 52);
+
     void loadProblemsFromAntares();
+    virtual void lpsToProblems(const Antares::Solver::LpsFromAntares& lps);
+
+private:
     void generateAntaresProblems(Antares::Solver::SingleProblemGetter& spg);
     void performAntaresSimulation();
-    void lpsToProblems(const Antares::Solver::LpsFromAntares& lps);
 };

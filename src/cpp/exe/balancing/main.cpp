@@ -19,6 +19,7 @@
 #include "antares-xpansion/evaluator/GreedyBalancingFinder.h"
 #include "antares-xpansion/exe_options/CommonExeOptions.h"
 #include "antares-xpansion/lpnamer/main/Balancing.h"
+#include "antares-xpansion/lpnamer/main/ProblemGenerationForBalancing.h"
 
 namespace
 {
@@ -85,7 +86,7 @@ int runBalancing(int argc, char** argv)
     const int maxIterations = settings.getMaxIterations();
 
     InputBalancingParser inputBalancingParser(studyPath / INPUT_BALANCING_FILE);
-    const std::map<std::string, Area> areas = inputBalancingParser.parse();
+    std::map<std::string, Area> areas = inputBalancingParser.parse();
     auto areasNameView = std::views::keys(areas);
     const std::vector<std::string> areasName{areasNameView.begin(), areasNameView.end()};
 
@@ -110,6 +111,10 @@ int runBalancing(int argc, char** argv)
                                                            cacheProblems,
                                                            directories.simulation_dir
                                                              / INITIAL_PROBLEMS_FOLDER);
+    problemManager = ProblemGenerationForBalancing::generate(directories,
+                                                             areas,
+                                                             logger,
+                                                             problemManager);
     Balancing balancing(directories, areas, logger, problemManager);
     GreedyBalancingFinder balancingFinder(logger,
                                           areasName,

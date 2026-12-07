@@ -19,6 +19,7 @@
 #include "antares-xpansion/benders/logger/User.h"
 #include "antares-xpansion/config_reader/ProblemGenerationConfigOptions.h"
 #include "antares-xpansion/evaluator/GreedyBalancingFinder.h"
+#include "antares-xpansion/lpnamer/main/ProblemGenerationForBalancing.h"
 #include "gtest/gtest.h"
 
 namespace
@@ -136,7 +137,7 @@ protected:
       const std::optional<std::filesystem::path>& inputBalFilePath = std::nullopt)
     {
         copyStudyData(studyName);
-        const std::shared_ptr<ProblemManager>& problemManager = makeXpressProblemManager();
+        std::shared_ptr<ProblemManager> problemManager = makeXpressProblemManager();
         ProblemGenerationConfigOptions configOptions(std::filesystem::absolute(tmpDir),
                                                      ProblemFormat::OPTIMIZED);
         const ConfigurationManager configManager(configOptions);
@@ -144,6 +145,10 @@ protected:
         InputBalancingParser balParser(
           inputBalFilePath.value_or(tmpDir / "user" / "balancing" / "input_balancing.yml"));
         std::map<std::string, Area> areas = balParser.parse();
+        problemManager = ProblemGenerationForBalancing::generate(directories,
+                                                                 areas,
+                                                                 logger,
+                                                                 problemManager);
         return Balancing(directories, areas, logger, problemManager);
     }
 

@@ -21,108 +21,17 @@
 #include <antares/solver/lps/LpsFromAntares.h>
 
 #include "antares-xpansion/balancing/utils.h"
+#include "antares-xpansion/lpnamer/main/BalancingCandidatesUtils.h"
 
 namespace
 {
 constexpr const char* ITERATIONS_LOG_FILE = "iterations_values_log.csv";
 constexpr const char* FINAL_CRITERIA_FILE = "final_criteria.csv";
 constexpr const char* FINAL_CAPACITIES_FILE = "final_capacities.csv";
-constexpr const char* WHITESPACES = " \t\n\r\f\v";
 
 // An increment never goes below 10% of its initial value, and shrinks by 10% each time the
 // criterion state changes
 constexpr double INCREMENT_REDUCTION_RATIO = 0.1;
-
-// ---------------------------------------------------------------------------
-// Iteration over candidates
-// ---------------------------------------------------------------------------
-
-template<typename AreaT, typename Func>
-void forEachCandidateOnArea(AreaT& area, Func&& f)
-{
-    for (auto& [candidateName, candidate]: area.investmentCandidates)
-    {
-        f(candidateName, candidate);
-    }
-    for (auto& [candidateName, candidate]: area.decommissioningCandidates)
-    {
-        f(candidateName, candidate);
-    }
-}
-
-// Calls f(areaName, candidateName, candidate) on every candidate of every area
-template<typename AreasT, typename Func>
-void forEachCandidate(AreasT& areas, Func&& f)
-{
-    for (auto& [areaName, area]: areas)
-    {
-        forEachCandidateOnArea(area,
-                               [&](const std::string& candidateName, auto& candidate)
-                               { f(areaName, candidateName, candidate); });
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Dispatchable production variables
-// ---------------------------------------------------------------------------
-
-std::string toLower(std::string_view text)
-{
-    std::string lower(text);
-    std::ranges::transform(lower,
-                           lower.begin(),
-                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return lower;
-}
-
-void trimTrailingWhitespaces(std::string& text)
-{
-    text.erase(text.find_last_not_of(WHITESPACES) + 1);
-}
-
-std::unordered_map<std::string, size_t> buildVarToIndex(const std::vector<std::string>& vars)
-{
-    std::unordered_map<std::string, size_t> varToIndex;
-    varToIndex.reserve(vars.size());
-    for (size_t i = 0; i < vars.size(); ++i)
-    {
-        varToIndex.emplace(toLower(vars[i]), i);
-    }
-    return varToIndex;
-}
-
-std::string dispatchableProductionVarName(const std::string& areaName,
-                                          const std::string& candidateName,
-                                          size_t hour)
-{
-    return "dispatchableproduction::area<" + areaName + ">::thermalcluster<" + candidateName
-           + ">::hour<" + std::to_string(hour) + ">";
-}
-
-template<typename T>
-void setDispProdVarIndicesAndMarginalCost(const std::string& areaName,
-                                          const std::string& candidateName,
-                                          Candidate<T>& candidate,
-                                          const std::unordered_map<std::string, size_t>& varToIndex,
-                                          const std::vector<double>& objCoeffs)
-{
-    for (size_t hour = 0; hour < NUMBER_OF_HOURS_PER_WEEK; ++hour)
-    {
-        const auto it = varToIndex.find(
-          dispatchableProductionVarName(areaName, candidateName, hour));
-        if (it == varToIndex.end())
-        {
-            throw std::runtime_error("Failed to find for candidate " + candidateName + " of area "
-                                     + areaName + " the dispProdVarIndices of hour "
-                                     + std::to_string(hour));
-        }
-        candidate.dispProdVarIndices[hour] = it->second;
-        if (hour == 0)
-        {
-            candidate.marginalCost = objCoeffs[it->second];
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Capacity actions
@@ -364,82 +273,11 @@ Balancing::Balancing(ConfigurationManager::ConfigDirectories directories,
                      std::map<std::string, Area> areas,
                      Logger logger,
                      std::shared_ptr<ProblemManager> problemManager):
-    ProblemGenerationOptimSimu(directories, logger, problemManager),
+    directories(std::move(directories)),
+    logger(std::move(logger)),
+    problemManager(std::move(problemManager)),
     areas(std::move(areas))
 {
-    timedStep("Get candidates indices and marginal cost",
-              [this] { fillDispProdVarIndicesAndMarginalCosts(); });
-    timedStep("Get candidate bounds data", [this] { setCapacitiesDataForCandidates(); });
-    timedStep("Check inputs against candidate capacity", [this] { checkInputsBalancing(); });
-}
-
-void Balancing::fillDispProdVarIndicesAndMarginalCosts()
-{
-    const auto& firstProblem = problemManager->getFirstProblem();
-    auto vars = firstProblem->get_col_names();
-    for (auto& var: vars)
-    {
-        trimTrailingWhitespaces(var);
-    }
-
-    std::vector<double> objCoeffs(vars.size());
-    firstProblem->get_obj(objCoeffs.data(), 0, static_cast<int>(vars.size()) - 1);
-
-    const auto varToIndex = buildVarToIndex(vars);
-    forEachCandidate(areas,
-                     [&](const std::string& areaName,
-                         const std::string& candidateName,
-                         auto& candidate)
-                     {
-                         setDispProdVarIndicesAndMarginalCost(areaName,
-                                                              candidateName,
-                                                              candidate,
-                                                              varToIndex,
-                                                              objCoeffs);
-                     });
-}
-
-void Balancing::setCapacitiesDataForCandidates()
-{
-    const auto& pbIds = problemManager->getProblemIds();
-    prepareCandidatesBoundsData(pbIds);
-    computeCandidatesBoundsData(pbIds);
-    updateCandidatesCapacities();
-}
-
-void Balancing::prepareCandidatesBoundsData(const std::set<Antares::Solver::WeeklyProblemId>& pbIds)
-{
-    forEachCandidate(areas,
-                     [&](const std::string&, const std::string&, CandidateBase& c)
-                     { c.prepareBoundsData(pbIds); });
-}
-
-void Balancing::computeCandidatesBoundsData(const std::set<Antares::Solver::WeeklyProblemId>& pbIds)
-{
-    tbb::parallel_for_each(pbIds,
-                           [&](const auto& pbId)
-                           {
-                               const auto problem = problemManager->getProblemFromId(pbId);
-                               forEachCandidate(
-                                 areas,
-                                 [&](const std::string&, const std::string&, CandidateBase& c)
-                                 { c.computeAndSetOneWeekCapacityData(pbId, problem); });
-                           });
-}
-
-void Balancing::updateCandidatesCapacities()
-{
-    forEachCandidate(areas,
-                     [](const std::string&, const std::string&, CandidateBase& c)
-                     { c.updateCapacitiesFromBounds(); });
-}
-
-void Balancing::checkInputsBalancing()
-{
-    for (const auto& [areaName, area]: areas)
-    {
-        area.checkDecomCandidatesTypeAgainstDecomCandidateCapacities();
-    }
 }
 
 // ---------------------------------------------------------------------------

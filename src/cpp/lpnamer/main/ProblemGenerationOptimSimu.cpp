@@ -1,4 +1,3 @@
-
 #include "antares-xpansion/lpnamer/main/ProblemGenerationOptimSimu.h"
 
 #include <tbb/parallel_for_each.h>
@@ -27,6 +26,23 @@ ProblemGenerationOptimSimu::ProblemGenerationOptimSimu(
     logger(std::move(logger))
 {
     loadProblemsFromAntares();
+}
+
+/// @brief Same as the public constructor, but the problems are NOT loaded: the derived class must
+/// call loadProblemsFromAntares() at the end of its own constructor
+ProblemGenerationOptimSimu::ProblemGenerationOptimSimu(
+  ConfigurationManager::ConfigDirectories directories,
+  Logger logger,
+  std::shared_ptr<ProblemManager> problemManager,
+  DeferLoading,
+  unsigned int startWeek,
+  unsigned int endWeek):
+    directories(std::move(directories)),
+    startWeek(startWeek),
+    endWeek(endWeek),
+    problemManager(std::move(problemManager)),
+    logger(std::move(logger))
+{
 }
 
 void ProblemGenerationOptimSimu::loadProblemsFromAntares()

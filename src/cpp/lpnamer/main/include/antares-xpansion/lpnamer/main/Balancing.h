@@ -24,14 +24,16 @@ namespace balancing
 inline constexpr const char* LOG_SUB_FOLDER = "balancing_logs";
 }
 
-class Balancing: public ProblemGenerationOptimSimu
+class Balancing
 {
 public:
-    /// @brief Build the balancing and prepare the candidates data from the first problem
+    /// @brief Build the balancing
     /// @param directories The directories to use for the problems generation
-    /// @param areas The area investments to use for the problems modification
+    /// @param areas The area investments to use for the problems modification, with their
+    /// candidates data already filled (e.g. by ProblemGenerationForBalancing::generate)
     /// @param logger The logger to use
-    /// @param problemManager The manager holding the problems to modify
+    /// @param problemManager The manager holding the problems to modify, already generated
+    /// (e.g. by ProblemGenerationForBalancing)
     explicit Balancing(ConfigurationManager::ConfigDirectories directories,
                        std::map<std::string, Area> areas,
                        Logger logger,
@@ -46,31 +48,11 @@ public:
     void run(int maxIterations, GreedyBalancingFinder& gbf);
 
 private:
+    ConfigurationManager::ConfigDirectories directories; /// Directories of the study
+    Logger logger;                                       /// Logger used
+    std::shared_ptr<ProblemManager> problemManager;      /// The problems to modify
     std::map<std::string, Area> areas;
     std::map<std::string, CapacityAction> areasAction;
-
-    // --- Initial setup -------------------------------------------------------
-
-    /// @brief Find the DispatchableProduction variable indices and compute the marginal cost of
-    /// every candidate from the first problem
-    void fillDispProdVarIndicesAndMarginalCosts();
-
-    /// @brief Compute the bounds data of every candidate and set their capacities from it
-    void setCapacitiesDataForCandidates();
-
-    /// @brief Prepare the bounds data storage of every candidate
-    /// @param pbIds The ids of the problems to prepare the bounds data for
-    void prepareCandidatesBoundsData(const std::set<Antares::Solver::WeeklyProblemId>& pbIds);
-
-    /// @brief Compute, in parallel over the problems, the bounds data of every candidate
-    /// @param pbIds The ids of the problems to compute the bounds data from
-    void computeCandidatesBoundsData(const std::set<Antares::Solver::WeeklyProblemId>& pbIds);
-
-    /// @brief Update the capacities of every candidate from its bounds data
-    void updateCandidatesCapacities();
-
-    /// @brief Check inputs balancing against candidates capacity data
-    void checkInputsBalancing();
 
     // --- Candidates access ---------------------------------------------------
 
