@@ -1,6 +1,7 @@
 #include "antares-xpansion/lpnamer/main/ProblemGenerationOptimSimu.h"
 
-#include <tbb/parallel_for_each.h>
+#include <algorithm>
+#include <string>
 #include <utility>
 
 #include <antares/api/singleProblemGetter.h>
@@ -12,29 +13,10 @@
 #include "antares-xpansion/lpnamer/problem_modifier/XpansionProblemsFromAntaresProvider.h"
 #include "malloc.h"
 
-/// @brief Launch the simulation and save the problems satisfying startWeek <= week <= endweek
 ProblemGenerationOptimSimu::ProblemGenerationOptimSimu(
   ConfigurationManager::ConfigDirectories directories,
   Logger logger,
   std::shared_ptr<ProblemManager> problemManager,
-  unsigned int startWeek,
-  unsigned int endWeek):
-    directories(directories),
-    startWeek(startWeek),
-    endWeek(endWeek),
-    problemManager(problemManager),
-    logger(std::move(logger))
-{
-    loadProblemsFromAntares();
-}
-
-/// @brief Same as the public constructor, but the problems are NOT loaded: the derived class must
-/// call loadProblemsFromAntares() at the end of its own constructor
-ProblemGenerationOptimSimu::ProblemGenerationOptimSimu(
-  ConfigurationManager::ConfigDirectories directories,
-  Logger logger,
-  std::shared_ptr<ProblemManager> problemManager,
-  DeferLoading,
   unsigned int startWeek,
   unsigned int endWeek):
     directories(std::move(directories)),
@@ -45,7 +27,7 @@ ProblemGenerationOptimSimu::ProblemGenerationOptimSimu(
 {
 }
 
-void ProblemGenerationOptimSimu::loadProblemsFromAntares()
+std::shared_ptr<ProblemManager> ProblemGenerationOptimSimu::generate()
 {
     // Since Simulator 10.2.0, every executable loading a study must register the thematic
     // trimming variables beforehand, otherwise loading the study throws `map::at`
@@ -62,6 +44,7 @@ void ProblemGenerationOptimSimu::loadProblemsFromAntares()
         logger->display_message("Weeks are dependent, performing full Antares simulation");
         performAntaresSimulation();
     }
+    return problemManager;
 }
 
 void ProblemGenerationOptimSimu::generateAntaresProblems(Antares::Solver::SingleProblemGetter& spg)
@@ -120,19 +103,28 @@ void ProblemGenerationOptimSimu::lpsToProblems(const Antares::Solver::LpsFromAnt
     XpansionProblemsFromAntaresProvider adapter(lps);
     for (const auto& [pbId, _]: lps.weeklyProblems)
     {
-        auto problem = adapter.provideProblem(problemManager->solverName() == SolverConfig("xpress")
-                                                ? "xpress"
-                                                : "CBC",
-                                              problemManager->solverLogManager(),
-                                              pbId);
-        problemManager->setProblem(pbId, problem);
+        problemManager->setProblem(pbId, provideProblem(adapter, pbId));
     }
+    restrictWeeksToGeneratedProblems();
+}
 
-    if (!problemManager->getProblemIds().empty())
+std::shared_ptr<Problem> ProblemGenerationOptimSimu::provideProblem(
+  const XpansionProblemsFromAntaresProvider& adapter,
+  const Antares::Solver::WeeklyProblemId& pbId) const
+{
+    const std::string solverName = problemManager->solverName() == SolverConfig("xpress") ? "xpress"
+                                                                                          : "CBC";
+    return adapter.provideProblem(solverName, problemManager->solverLogManager(), pbId);
+}
+
+void ProblemGenerationOptimSimu::restrictWeeksToGeneratedProblems()
+{
+    if (problemManager->getProblemIds().empty())
     {
-        startWeek = std::max(startWeek, problemManager->getFirstProblem()->week);
-        std::shared_ptr<Problem> lastProblem = problemManager->getProblemFromId(
-          *(problemManager->getProblemIds().rbegin()));
-        endWeek = std::min(endWeek, lastProblem->week);
+        return;
     }
+    startWeek = std::max(startWeek, problemManager->getFirstProblem()->week);
+    const std::shared_ptr<Problem> lastProblem = problemManager->getProblemFromId(
+      *(problemManager->getProblemIds().rbegin()));
+    endWeek = std::min(endWeek, lastProblem->week);
 }

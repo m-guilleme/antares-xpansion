@@ -173,6 +173,7 @@ int main(int argc, char** argv)
                                                       problemManager,
                                                       startWeek,
                                                       endWeek);
+        pbg.generate();
         auto endProblemGeneration = std::chrono::system_clock::now();
         logger->display_message("Problems generated (end time: " + formatTime(endProblemGeneration)
                                 + ")");
@@ -184,11 +185,11 @@ int main(int argc, char** argv)
         WaterValueCalculation waterValueCalculation(
           directories,
           logger,
-          pbg.problemManager,
+          pbg.getProblemManager(),
           WaterValueCalculation::getComputationModeFromGrid(
             useOptimalTrajectory), // not used in grid_evaluator
-          pbg.startWeek,
-          pbg.endWeek);
+          pbg.getStartWeek(),
+          pbg.getEndWeek());
 
         for (auto& grid: gridCollection->gridDefinitions | std::views::values)
         {

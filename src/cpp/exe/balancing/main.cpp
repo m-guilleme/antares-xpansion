@@ -111,10 +111,8 @@ int runBalancing(int argc, char** argv)
                                                            cacheProblems,
                                                            directories.simulation_dir
                                                              / INITIAL_PROBLEMS_FOLDER);
-    problemManager = ProblemGenerationForBalancing::generate(directories,
-                                                             areas,
-                                                             logger,
-                                                             problemManager);
+    problemManager = ProblemGenerationForBalancing(directories, areas, logger, problemManager)
+                       .generate();
     Balancing balancing(directories, areas, logger, problemManager);
     GreedyBalancingFinder balancingFinder(logger,
                                           areasName,

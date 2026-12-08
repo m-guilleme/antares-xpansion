@@ -5,10 +5,13 @@
 #include <iterator>
 #include <mutex>
 #include <ranges>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 #include <tbb/parallel_for_each.h>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "antares-xpansion/lpnamer/main/BalancingCandidatesUtils.h"
 #include "antares-xpansion/lpnamer/problem_modifier/XpansionProblemsFromAntaresProvider.h"
@@ -103,8 +106,19 @@ void ProblemGenerationForBalancing::fillDispProdVarIndicesAndMarginalCosts(
                      });
 }
 
-void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFromAntares& lps,
-                                                  std::map<std::string, Area>& areas)
+ProblemGenerationForBalancing::ProblemGenerationForBalancing(
+  ConfigurationManager::ConfigDirectories directories,
+  std::map<std::string, Area>& areas,
+  Logger logger,
+  std::shared_ptr<ProblemManager> problemManager):
+    ProblemGenerationOptimSimu(std::move(directories),
+                               std::move(logger),
+                               std::move(problemManager)),
+    areas(areas)
+{
+}
+
+void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFromAntares& lps)
 {
     std::set<Antares::Solver::WeeklyProblemId> pbIds;
     for (const auto& [pbId, _]: lps.weeklyProblems)
@@ -116,8 +130,6 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
                      { c.prepareBoundsData(pbIds); });
 
     XpansionProblemsFromAntaresProvider adapter(lps);
-    const std::string solverName = problemManager->solverName() == SolverConfig("xpress") ? "xpress"
-                                                                                          : "CBC";
     const std::vector<Antares::Solver::WeeklyProblemId> orderedPbIds(pbIds.begin(), pbIds.end());
     std::mutex problemManagerMutex; // ProblemManager::setProblem is not thread safe
 
@@ -138,9 +150,7 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
         // Variable indices and marginal costs are read from the first problem only, and must be
         // known before any bounds data is computed: this problem is handled alone
         const auto& firstPbId = orderedPbIds.front();
-        auto firstProblem = adapter.provideProblem(solverName,
-                                                   problemManager->solverLogManager(),
-                                                   firstPbId);
+        auto firstProblem = provideProblem(adapter, firstPbId);
 
         logger->display_message("Get candidates indices and marginal cost",
                                 LogUtils::LOGLEVEL::INFO,
@@ -148,20 +158,18 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
         fillDispProdVarIndicesAndMarginalCosts(firstProblem, areas);
         computeBoundsAndStore(firstPbId, firstProblem);
 
-        tbb::parallel_for_each(
-          std::next(orderedPbIds.begin()),
-          orderedPbIds.end(),
-          [&](const Antares::Solver::WeeklyProblemId& pbId)
-          {
-              auto problem = adapter.provideProblem(solverName,
-                                                    problemManager->solverLogManager(),
-                                                    pbId);
-              logger->display_message("Get candidate bounds data for "
-                                        + problemManager->getPbNameFromId(pbId),
-                                      LogUtils::LOGLEVEL::INFO,
-                                      PROBLEM_GENERATION_LOGGER_CONTEXT);
-              computeBoundsAndStore(pbId, problem);
-          });
+        tbb::parallel_for_each(std::next(orderedPbIds.begin()),
+                               orderedPbIds.end(),
+                               [&](const Antares::Solver::WeeklyProblemId& pbId)
+                               {
+                                   auto problem = provideProblem(adapter, pbId);
+                                   logger->display_message("Get candidate bounds data for "
+                                                             + problemManager->getPbNameFromId(
+                                                               pbId),
+                                                           LogUtils::LOGLEVEL::INFO,
+                                                           PROBLEM_GENERATION_LOGGER_CONTEXT);
+                                   computeBoundsAndStore(pbId, problem);
+                               });
     }
 
     forEachCandidate(areas,
@@ -176,44 +184,5 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
         area.checkDecomCandidatesTypeAgainstDecomCandidateCapacities();
     }
 
-    if (!problemManager->getProblemIds().empty())
-    {
-        startWeek = std::max(startWeek, problemManager->getFirstProblem()->week);
-        std::shared_ptr<Problem> lastProblem = problemManager->getProblemFromId(
-          *(problemManager->getProblemIds().rbegin()));
-        endWeek = std::min(endWeek, lastProblem->week);
-    }
-}
-
-void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFromAntares& lps)
-{
-    lpsToProblems(lps, areas);
-}
-
-ProblemGenerationForBalancing::ProblemGenerationForBalancing(
-  ConfigurationManager::ConfigDirectories directories,
-  std::map<std::string, Area>& areas,
-  Logger logger,
-  std::shared_ptr<ProblemManager> problemManager):
-    ProblemGenerationOptimSimu(std::move(directories),
-                               std::move(logger),
-                               std::move(problemManager),
-                               DeferLoading{}),
-    areas(areas)
-{
-    loadProblemsFromAntares(); // dispatches to our override, areas is initialized
-}
-
-std::shared_ptr<ProblemManager> ProblemGenerationForBalancing::generate(
-  ConfigurationManager::ConfigDirectories directories,
-  std::map<std::string, Area>& areas,
-  Logger logger,
-  std::shared_ptr<ProblemManager> problemManager)
-{
-    // The constructor loads the problems (loadProblemsFromAntares -> lpsToProblems)
-    ProblemGenerationForBalancing generation(std::move(directories),
-                                             areas,
-                                             std::move(logger),
-                                             std::move(problemManager));
-    return generation.problemManager;
+    restrictWeeksToGeneratedProblems();
 }

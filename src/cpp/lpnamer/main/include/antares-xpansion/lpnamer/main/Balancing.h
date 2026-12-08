@@ -30,7 +30,7 @@ public:
     /// @brief Build the balancing
     /// @param directories The directories to use for the problems generation
     /// @param areas The area investments to use for the problems modification, with their
-    /// candidates data already filled (e.g. by ProblemGenerationForBalancing::generate)
+    /// candidates data already filled (e.g. by ProblemGenerationForBalancing::generate())
     /// @param logger The logger to use
     /// @param problemManager The manager holding the problems to modify, already generated
     /// (e.g. by ProblemGenerationForBalancing)

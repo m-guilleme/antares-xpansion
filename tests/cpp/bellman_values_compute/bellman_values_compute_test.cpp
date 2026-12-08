@@ -277,13 +277,14 @@ TEST_F(BellmanValuesComputeTest, OneNodeBaseCaseNoPenalties)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    pbg.generate();
     WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      pbg.problemManager,
+      pbg.getProblemManager(),
       WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY,
-      pbg.startWeek,
-      pbg.endWeek);
+      pbg.getStartWeek(),
+      pbg.getEndWeek());
     auto problems = waterValueCalculation.updateProblems(grid);
 
     auto evaluator = GridEvaluator(logger,
@@ -331,13 +332,14 @@ TEST_F(BellmanValuesComputeTest, OneNodeBaseCasePenalties)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    pbg.generate();
     WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      pbg.problemManager,
+      pbg.getProblemManager(),
       WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY,
-      pbg.startWeek,
-      pbg.endWeek);
+      pbg.getStartWeek(),
+      pbg.getEndWeek());
     auto problems = waterValueCalculation.updateProblems(grid);
 
     auto evaluator = GridEvaluator(logger,
@@ -386,13 +388,14 @@ TEST_F(BellmanValuesComputeTest, OneNodeBaseCasePenaltiesWithFinalLevel)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    pbg.generate();
     WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      pbg.problemManager,
+      pbg.getProblemManager(),
       WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY,
-      pbg.startWeek,
-      pbg.endWeek);
+      pbg.getStartWeek(),
+      pbg.getEndWeek());
     auto problems = waterValueCalculation.updateProblems(grid);
 
     auto evaluator = GridEvaluator(logger,
@@ -435,13 +438,14 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseNoPenalties)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    pbg.generate();
     WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      pbg.problemManager,
+      pbg.getProblemManager(),
       WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY,
-      pbg.startWeek,
-      pbg.endWeek);
+      pbg.getStartWeek(),
+      pbg.getEndWeek());
 
     waterValueCalculation.initializeOptimalTrajectories(grid_collection);
 
@@ -522,13 +526,14 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseWithPenalties)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    pbg.generate();
     WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      pbg.problemManager,
+      pbg.getProblemManager(),
       WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY,
-      pbg.startWeek,
-      pbg.endWeek);
+      pbg.getStartWeek(),
+      pbg.getEndWeek());
 
     waterValueCalculation.initializeOptimalTrajectories(grid_collection);
 
@@ -609,13 +614,14 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseWithPenaltiesFinalLevel)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    pbg.generate();
     WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      pbg.problemManager,
+      pbg.getProblemManager(),
       WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY,
-      pbg.startWeek,
-      pbg.endWeek);
+      pbg.getStartWeek(),
+      pbg.getEndWeek());
 
     waterValueCalculation.initializeOptimalTrajectories(grid_collection);
 

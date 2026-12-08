@@ -130,8 +130,8 @@ protected:
                               { return candidate.dispProdVarIndices; });
     }
 
-    // Copies the study into a temporary directory and builds a ProblemGenerationForBalancing
-    // from it. The balancing config is read from the copied study unless inputBalFilePath is set.
+    // Copies the study into a temporary directory and generates the problems from it with a
+    // ProblemGenerationForBalancing.
     Balancing makeProblemGeneration(
       const std::string& studyName,
       const std::optional<std::filesystem::path>& inputBalFilePath = std::nullopt)
@@ -145,10 +145,8 @@ protected:
         InputBalancingParser balParser(
           inputBalFilePath.value_or(tmpDir / "user" / "balancing" / "input_balancing.yml"));
         std::map<std::string, Area> areas = balParser.parse();
-        problemManager = ProblemGenerationForBalancing::generate(directories,
-                                                                 areas,
-                                                                 logger,
-                                                                 problemManager);
+        problemManager = ProblemGenerationForBalancing(directories, areas, logger, problemManager)
+                           .generate();
         return Balancing(directories, areas, logger, problemManager);
     }
 
