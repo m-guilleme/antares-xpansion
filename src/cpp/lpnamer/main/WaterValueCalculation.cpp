@@ -1,12 +1,36 @@
+#include "antares-xpansion/lpnamer/main/WaterValueCalculation.h"
 
-#include "antares-xpansion/lpnamer/main/ProblemGenerationForWaterValueCalculation.h"
-
+#include <algorithm>
+#include <mutex>
+#include <ranges>
+#include <stdexcept>
 #include <tbb/parallel_for_each.h>
 #include <utility>
 
-#include <antares/api/solver.h>
-
 static const std::string LP_DIRNAME = "lp";
+
+namespace
+{
+int checkedMapLookup(const std::unordered_map<std::string, int>& nameToIndex,
+                     const std::string& name,
+                     const Antares::Solver::WeeklyProblemId& pbID)
+{
+    auto it = nameToIndex.find(name);
+    if (it == nameToIndex.end())
+    {
+        throw std::runtime_error("Index not found: " + name + " for scenario "
+                                 + std::to_string(pbID.year) + " and week "
+                                 + std::to_string(pbID.week));
+    }
+    return it->second;
+}
+
+inline std::string trimTrailingSpaces(const std::string& str)
+{
+    size_t end = str.find_last_not_of(' ');
+    return (end == std::string::npos) ? "" : str.substr(0, end + 1);
+}
+} // namespace
 
 /// @brief Create the output directory and the lp directory if they do not exist
 /// @param output_path The path to the output directory
@@ -29,8 +53,8 @@ static void CreateDirectories(const std::filesystem::path& output_path)
 /// @param useOptimalTrajectory a boolean that specifies whether to use optimal trajectories in a
 /// multistock context (default is false)
 /// @return
-ProblemGenerationForWaterValueCalculation::WaterValueComputationMode
-ProblemGenerationForWaterValueCalculation::getComputationModeFromGrid(bool useOptimalTrajectory)
+WaterValueCalculation::WaterValueComputationMode WaterValueCalculation::getComputationModeFromGrid(
+  bool useOptimalTrajectory)
 {
     if (useOptimalTrajectory)
     {
@@ -39,15 +63,19 @@ ProblemGenerationForWaterValueCalculation::getComputationModeFromGrid(bool useOp
     return WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY;
 }
 
-/// @brief Launch the simulation and save the problems satisfying startWeek <= week <= endweek
-ProblemGenerationForWaterValueCalculation::ProblemGenerationForWaterValueCalculation(
-  ConfigurationManager::ConfigDirectories directories,
-  Logger logger,
-  std::shared_ptr<ProblemManager> problemManager,
-  const WaterValueComputationMode& computationMode,
-  unsigned int startWeek,
-  unsigned int endWeek):
-    ProblemGenerationOptimSimu(directories, logger, problemManager, startWeek, endWeek),
+/// @brief Prepare the water value calculation on problems already generated (e.g. by
+/// ProblemGenerationForWaterValueCalculation)
+WaterValueCalculation::WaterValueCalculation(ConfigurationManager::ConfigDirectories directories,
+                                             Logger logger,
+                                             std::shared_ptr<ProblemManager> problemManager,
+                                             const WaterValueComputationMode& computationMode,
+                                             unsigned int startWeek,
+                                             unsigned int endWeek):
+    directories(std::move(directories)),
+    startWeek(startWeek),
+    endWeek(endWeek),
+    problemManager(std::move(problemManager)),
+    logger(std::move(logger)),
     computationMode(computationMode)
 {
 }
@@ -56,7 +84,7 @@ ProblemGenerationForWaterValueCalculation::ProblemGenerationForWaterValueCalcula
 /// @param gridDefinition
 /// @return The modified problems
 // std::map<Antares::Solver::WeeklyProblemId, std::shared_ptr<Problem>>
-std::shared_ptr<ProblemManager> ProblemGenerationForWaterValueCalculation::updateProblems(
+std::shared_ptr<ProblemManager> WaterValueCalculation::updateProblems(
   const GridDefinition& gridDefinition,
   const std::optional<std::string>& areaName)
 {
@@ -105,8 +133,7 @@ std::shared_ptr<ProblemManager> ProblemGenerationForWaterValueCalculation::updat
 /// @param gridDefinition The gridDefinition
 /// @return The modified problems
 // std::map<Antares::Solver::WeeklyProblemId, std::shared_ptr<Problem>>
-std::shared_ptr<ProblemManager>
-ProblemGenerationForWaterValueCalculation::cleanProblemsForBellmanCalculations(
+std::shared_ptr<ProblemManager> WaterValueCalculation::cleanProblemsForBellmanCalculations(
   const std::filesystem::path& xpansion_output_dir,
   const std::filesystem::path& log_file_path,
   const GridDefinition& gridDefinition,
@@ -153,32 +180,12 @@ ProblemGenerationForWaterValueCalculation::cleanProblemsForBellmanCalculations(
     return modifiedProblemManager;
 }
 
-int checkedMapLookup(const std::unordered_map<std::string, int>& nameToIndex,
-                     const std::string& name,
-                     const Antares::Solver::WeeklyProblemId& pbID)
-{
-    auto it = nameToIndex.find(name);
-    if (it == nameToIndex.end())
-    {
-        throw std::runtime_error("Index not found: " + name + " for scenario "
-                                 + std::to_string(pbID.year) + " and week "
-                                 + std::to_string(pbID.week));
-    }
-    return it->second;
-}
-
-inline std::string trimTrailingSpaces(const std::string& str)
-{
-    size_t end = str.find_last_not_of(' ');
-    return (end == std::string::npos) ? "" : str.substr(0, end + 1);
-}
-
 /// @brief Clean the problem for the Bellman Values calculations
 /// @param problem The problem to clean
 /// @param pbName The problem name
 /// @param gridDefinition The grid definition
 /// @param pbID The problem ID (year/week)
-void ProblemGenerationForWaterValueCalculation::cleanProblemForBellmanCalculations(
+void WaterValueCalculation::cleanProblemForBellmanCalculations(
   std::shared_ptr<Problem> problem,
   const GridDefinition& gridDefinition,
   const std::string& areaName,
@@ -271,11 +278,10 @@ void ProblemGenerationForWaterValueCalculation::cleanProblemForBellmanCalculatio
     }
 }
 
-void ProblemGenerationForWaterValueCalculation::cleanReservoirConstraints(
-  std::shared_ptr<Problem> problem,
-  const Reservoir& reservoir,
-  Antares::Solver::WeeklyProblemId pbID,
-  AffectedColsAndRows& affectedColsAndRows)
+void WaterValueCalculation::cleanReservoirConstraints(std::shared_ptr<Problem> problem,
+                                                      const Reservoir& reservoir,
+                                                      Antares::Solver::WeeklyProblemId pbID,
+                                                      AffectedColsAndRows& affectedColsAndRows)
 {
     double maxGen = reservoir.max_generating[pbID.week - 1] / Reservoir::hours_in_week;
     const std::string& area = reservoir.area;
@@ -307,7 +313,7 @@ void ProblemGenerationForWaterValueCalculation::cleanReservoirConstraints(
     }
 }
 
-void ProblemGenerationForWaterValueCalculation::updateReservoirWithOptimalTrajectory(
+void WaterValueCalculation::updateReservoirWithOptimalTrajectory(
   std::shared_ptr<Problem> problem,
   const Reservoir& reservoir,
   Antares::Solver::WeeklyProblemId pbID)
@@ -327,7 +333,7 @@ void ProblemGenerationForWaterValueCalculation::updateReservoirWithOptimalTrajec
                         optimalTrajectoryValue);
 }
 
-void ProblemGenerationForWaterValueCalculation::initializeOptimalTrajectories(
+void WaterValueCalculation::initializeOptimalTrajectories(
   std::shared_ptr<GridCollection> gridCollection) const
 {
     for (auto& reservoir: gridCollection->reservoirs | std::views::values)

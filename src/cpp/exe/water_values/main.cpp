@@ -12,6 +12,7 @@
 #include "antares-xpansion/config_reader/ProblemGenerationConfigOptions.h"
 #include "antares-xpansion/exe_options/CommonExeOptions.h"
 #include "antares-xpansion/lpnamer/main/ProblemGenerationForWaterValueCalculation.h"
+#include "antares-xpansion/lpnamer/main/WaterValueCalculation.h"
 
 std::vector<double> interpolateVector(const std::vector<double>& originalValues, int targetSize)
 {
@@ -253,14 +254,11 @@ int main(int argc, char** argv)
                                   + formatTime(startProblemGeneration) + ")",
                                 LogUtils::LOGLEVEL::INFO,
                                 logger->CONTEXT);
-        ProblemGenerationForWaterValueCalculation pbg(
-          directories,
-          logger,
-          problemManager,
-          ProblemGenerationForWaterValueCalculation::getComputationModeFromGrid(
-            useOptimalTrajectory),
-          startWeek,
-          endWeek);
+        ProblemGenerationForWaterValueCalculation pbg(directories,
+                                                      logger,
+                                                      problemManager,
+                                                      startWeek,
+                                                      endWeek);
         auto endProblemGeneration = std::chrono::system_clock::now();
         logger->display_message("Problems generated (end time: " + formatTime(endProblemGeneration)
                                 + ")");
@@ -269,10 +267,18 @@ int main(int argc, char** argv)
         logger->display_message("Elapsed time for problem generation: "
                                 + formatDuration(elapsed_seconds));
 
+        WaterValueCalculation waterValueCalculation(
+          directories,
+          logger,
+          pbg.problemManager,
+          WaterValueCalculation::getComputationModeFromGrid(useOptimalTrajectory),
+          pbg.startWeek,
+          pbg.endWeek);
+
         Output::VariationDeNiveauxDeStockData variationDeNiveauxDeStockData;
 
         // initialize all reservoirs for the grid collection here with optimal trajectories
-        pbg.initializeOptimalTrajectories(gridCollection);
+        waterValueCalculation.initializeOptimalTrajectories(gridCollection);
 
         // here: loop on all grids
         for (auto& grid: gridCollection->gridDefinitions | std::views::values)
@@ -302,7 +308,7 @@ int main(int argc, char** argv)
             logger->display_message(
               "Updating problems (starting time: " + formatTime(startProblemUpdate) + ")");
 
-            auto updatedProblemsManager = pbg.updateProblems(grid, grid.area);
+            auto updatedProblemsManager = waterValueCalculation.updateProblems(grid, grid.area);
 
             auto endProblemUpdate = std::chrono::system_clock::now();
             logger->display_message("Updated problems (end time: " + formatTime(endProblemUpdate)
@@ -359,9 +365,8 @@ int main(int argc, char** argv)
             saveValues(directories.simulation_dir / fileName, waterValues, logger, antaresFormat);
             logger->display_message("Saved water values to file");
 
-            if (pbg.getComputationMode()
-                == ProblemGenerationForWaterValueCalculation::WaterValueComputationMode::
-                  SEQUENTIAL_UPDATE_TRAJECTORY)
+            if (waterValueCalculation.getComputationMode()
+                == WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY)
             {
                 logger->display_message("Computing optimal trajectory...");
 

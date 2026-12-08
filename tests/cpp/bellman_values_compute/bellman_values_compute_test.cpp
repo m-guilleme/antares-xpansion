@@ -7,6 +7,7 @@
 #include "antares-xpansion/config_reader/ProblemGenerationConfigOptions.h"
 #include "antares-xpansion/lpnamer/main/ConfigurationManager.h"
 #include "antares-xpansion/lpnamer/main/ProblemGenerationForWaterValueCalculation.h"
+#include "antares-xpansion/lpnamer/main/WaterValueCalculation.h"
 #include "gtest/gtest.h"
 
 #define EXPECT_NEAR_REL(val1, val2, rel_tol)                                                       \
@@ -276,7 +277,14 @@ TEST_F(BellmanValuesComputeTest, OneNodeBaseCaseNoPenalties)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
-    auto problems = pbg.updateProblems(grid);
+    WaterValueCalculation waterValueCalculation(
+      config_dirs,
+      logger,
+      pbg.problemManager,
+      WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY,
+      pbg.startWeek,
+      pbg.endWeek);
+    auto problems = waterValueCalculation.updateProblems(grid);
 
     auto evaluator = GridEvaluator(logger,
                                    problems,
@@ -323,7 +331,14 @@ TEST_F(BellmanValuesComputeTest, OneNodeBaseCasePenalties)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
-    auto problems = pbg.updateProblems(grid);
+    WaterValueCalculation waterValueCalculation(
+      config_dirs,
+      logger,
+      pbg.problemManager,
+      WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY,
+      pbg.startWeek,
+      pbg.endWeek);
+    auto problems = waterValueCalculation.updateProblems(grid);
 
     auto evaluator = GridEvaluator(logger,
                                    problems,
@@ -371,7 +386,14 @@ TEST_F(BellmanValuesComputeTest, OneNodeBaseCasePenaltiesWithFinalLevel)
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
     ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
-    auto problems = pbg.updateProblems(grid);
+    WaterValueCalculation waterValueCalculation(
+      config_dirs,
+      logger,
+      pbg.problemManager,
+      WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_IGNORE_TRAJECTORY,
+      pbg.startWeek,
+      pbg.endWeek);
+    auto problems = waterValueCalculation.updateProblems(grid);
 
     auto evaluator = GridEvaluator(logger,
                                    problems,
@@ -412,14 +434,16 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseNoPenalties)
                                                            true,
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
-    ProblemGenerationForWaterValueCalculation pbg(
+    ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      problemManager,
-      ProblemGenerationForWaterValueCalculation::WaterValueComputationMode::
-        SEQUENTIAL_UPDATE_TRAJECTORY);
+      pbg.problemManager,
+      WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY,
+      pbg.startWeek,
+      pbg.endWeek);
 
-    pbg.initializeOptimalTrajectories(grid_collection);
+    waterValueCalculation.initializeOptimalTrajectories(grid_collection);
 
     // loop similar to water_values_exe, but not technically necessary here
     for (auto& grid: grid_collection->gridDefinitions | std::views::values)
@@ -442,7 +466,7 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseNoPenalties)
         }
 
         logger->display_message("Updating problems...");
-        auto problems = pbg.updateProblems(grid, grid.area);
+        auto problems = waterValueCalculation.updateProblems(grid, grid.area);
         logger->display_message("Updated.");
 
         auto evaluator = GridEvaluator(logger,
@@ -497,14 +521,16 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseWithPenalties)
                                                            true,
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
-    ProblemGenerationForWaterValueCalculation pbg(
+    ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      problemManager,
-      ProblemGenerationForWaterValueCalculation::WaterValueComputationMode::
-        SEQUENTIAL_UPDATE_TRAJECTORY);
+      pbg.problemManager,
+      WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY,
+      pbg.startWeek,
+      pbg.endWeek);
 
-    pbg.initializeOptimalTrajectories(grid_collection);
+    waterValueCalculation.initializeOptimalTrajectories(grid_collection);
 
     // loop similar to water_values_exe, but not technically necessary here
     for (auto& grid: grid_collection->gridDefinitions | std::views::values)
@@ -527,7 +553,7 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseWithPenalties)
         }
 
         logger->display_message("Updating problems...");
-        auto problems = pbg.updateProblems(grid, grid.area);
+        auto problems = waterValueCalculation.updateProblems(grid, grid.area);
         logger->display_message("Updated.");
 
         auto evaluator = GridEvaluator(logger,
@@ -582,14 +608,16 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseWithPenaltiesFinalLevel)
                                                            true,
                                                            config_dirs.simulation_dir
                                                              / "initial_problems");
-    ProblemGenerationForWaterValueCalculation pbg(
+    ProblemGenerationForWaterValueCalculation pbg(config_dirs, logger, problemManager);
+    WaterValueCalculation waterValueCalculation(
       config_dirs,
       logger,
-      problemManager,
-      ProblemGenerationForWaterValueCalculation::WaterValueComputationMode::
-        SEQUENTIAL_UPDATE_TRAJECTORY);
+      pbg.problemManager,
+      WaterValueCalculation::WaterValueComputationMode::SEQUENTIAL_UPDATE_TRAJECTORY,
+      pbg.startWeek,
+      pbg.endWeek);
 
-    pbg.initializeOptimalTrajectories(grid_collection);
+    waterValueCalculation.initializeOptimalTrajectories(grid_collection);
 
     // loop similar to water_values_exe, but not technically necessary here
     for (auto& grid: grid_collection->gridDefinitions | std::views::values)
@@ -616,7 +644,7 @@ TEST_F(BellmanValuesComputeTest, ThreeNodesCaseWithPenaltiesFinalLevel)
         }
 
         logger->display_message("Updating problems...");
-        auto problems = pbg.updateProblems(grid, grid.area);
+        auto problems = waterValueCalculation.updateProblems(grid, grid.area);
         logger->display_message("Updated.");
 
         auto evaluator = GridEvaluator(logger,

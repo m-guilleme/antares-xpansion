@@ -12,6 +12,7 @@
 #include "antares-xpansion/evaluator/GridEvaluator.h"
 #include "antares-xpansion/exe_options/CommonExeOptions.h"
 #include "antares-xpansion/lpnamer/main/ProblemGenerationForWaterValueCalculation.h"
+#include "antares-xpansion/lpnamer/main/WaterValueCalculation.h"
 
 std::string formatTime(const std::chrono::system_clock::time_point& timePoint)
 {
@@ -167,14 +168,11 @@ int main(int argc, char** argv)
         auto startProblemGeneration = std::chrono::system_clock::now();
         logger->display_message(
           "Generating problems (starting time: " + formatTime(startProblemGeneration) + ")");
-        ProblemGenerationForWaterValueCalculation pbg(
-          directories,
-          logger,
-          problemManager,
-          ProblemGenerationForWaterValueCalculation::getComputationModeFromGrid(
-            useOptimalTrajectory), // not used in grid_evaluator
-          startWeek,
-          endWeek);
+        ProblemGenerationForWaterValueCalculation pbg(directories,
+                                                      logger,
+                                                      problemManager,
+                                                      startWeek,
+                                                      endWeek);
         auto endProblemGeneration = std::chrono::system_clock::now();
         logger->display_message("Problems generated (end time: " + formatTime(endProblemGeneration)
                                 + ")");
@@ -183,12 +181,21 @@ int main(int argc, char** argv)
         logger->display_message("Elapsed time for problem generation: "
                                 + formatDuration(elapsed_seconds));
 
+        WaterValueCalculation waterValueCalculation(
+          directories,
+          logger,
+          pbg.problemManager,
+          WaterValueCalculation::getComputationModeFromGrid(
+            useOptimalTrajectory), // not used in grid_evaluator
+          pbg.startWeek,
+          pbg.endWeek);
+
         for (auto& grid: gridCollection->gridDefinitions | std::views::values)
         {
             auto startProblemUpdate = std::chrono::system_clock::now();
             logger->display_message(
               "Updating problems (starting time: " + formatTime(startProblemUpdate) + ")");
-            auto problems = pbg.updateProblems(grid);
+            auto problems = waterValueCalculation.updateProblems(grid);
 
             auto endProblemUpdate = std::chrono::system_clock::now();
             logger->display_message("Updated problems (end time: " + formatTime(endProblemUpdate)
