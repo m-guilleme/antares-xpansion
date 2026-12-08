@@ -1,4 +1,4 @@
-#include "antares-xpansion/lpnamer/main/WaterValueCalculation.h"
+#include "antares-xpansion/water_values/WaterValueCalculation.h"
 
 #include <algorithm>
 #include <mutex>

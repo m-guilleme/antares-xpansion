@@ -1,4 +1,4 @@
-#include "antares-xpansion/bellman_values/ProblemManager.h"
+#include "antares-xpansion/lpnamer/ProblemManager.h"
 
 ProblemManager::ProblemManager(Logger logger,
                                const std::string& solverName,

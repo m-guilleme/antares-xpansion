@@ -8,6 +8,7 @@ target_link_libraries(bellman_values_compute_test
         antaresXpansion::output_core
         antaresXpansion::logger_lib
         antaresXpansion::problem_generation_main
+        antaresXpansion::water_values_lib
         antaresXpansion::solvers
         GTest::gtest_main
         tests_utils)

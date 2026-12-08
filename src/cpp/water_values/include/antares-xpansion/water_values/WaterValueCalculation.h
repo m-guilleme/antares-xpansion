@@ -13,9 +13,9 @@
 
 #include <antares/solver/lps/LpsFromAntares.h>
 
-#include "ConfigurationManager.h"
-#include "antares-xpansion/bellman_values/ProblemManager.h"
 #include "antares-xpansion/evaluator/GridCollection.h"
+#include "antares-xpansion/lpnamer/ProblemManager.h"
+#include "antares-xpansion/lpnamer/main/ConfigurationManager.h"
 #include "antares-xpansion/lpnamer/model/Problem.h"
 
 /// @brief Modify in memory the problems generated (e.g. by

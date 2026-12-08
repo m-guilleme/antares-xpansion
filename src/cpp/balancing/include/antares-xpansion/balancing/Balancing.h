@@ -9,9 +9,9 @@
 #include <utility>
 #include <vector>
 
-#include "ConfigurationManager.h"
 #include "antares-xpansion/balancing/InputBalancingParser.h"
 #include "antares-xpansion/evaluator/GreedyBalancingFinder.h"
+#include "antares-xpansion/lpnamer/main/ConfigurationManager.h"
 #include "antares-xpansion/lpnamer/main/ProblemGenerationOptimSimu.h"
 #include "antares-xpansion/lpnamer/model/Problem.h"
 

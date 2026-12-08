@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-#include "antares-xpansion/lpnamer/main/BalancingCandidatesUtils.h"
+#include "antares-xpansion/balancing/BalancingCandidatesUtils.h"
 #include "antares-xpansion/lpnamer/problem_modifier/XpansionProblemsFromAntaresProvider.h"
 
 namespace

@@ -6,13 +6,13 @@
 
 #include "antares-xpansion/bellman_values/BellmanValues.h"
 #include "antares-xpansion/bellman_values/DynamicProgrammingConfigReader.h"
-#include "antares-xpansion/bellman_values/ProblemManager.h"
 #include "antares-xpansion/bellman_values/SettingsConfigReader.h"
 #include "antares-xpansion/benders/logger/MultithreadTBBLogger.h"
 #include "antares-xpansion/config_reader/ProblemGenerationConfigOptions.h"
 #include "antares-xpansion/exe_options/CommonExeOptions.h"
+#include "antares-xpansion/lpnamer/ProblemManager.h"
 #include "antares-xpansion/lpnamer/main/ProblemGenerationForWaterValueCalculation.h"
-#include "antares-xpansion/lpnamer/main/WaterValueCalculation.h"
+#include "antares-xpansion/water_values/WaterValueCalculation.h"
 
 std::vector<double> interpolateVector(const std::vector<double>& originalValues, int targetSize)
 {

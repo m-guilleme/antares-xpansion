@@ -4,9 +4,9 @@
 
 #include <antares/solver/lps/LpsFromAntares.h>
 
-#include "antares-xpansion/bellman_values/ProblemManager.h"
 #include "antares-xpansion/benders/benders_core/SubproblemWorker.h"
 #include "antares-xpansion/benders/output/JsonWriter.h"
+#include "antares-xpansion/lpnamer/ProblemManager.h"
 #include "antares-xpansion/lpnamer/model/Problem.h"
 #include "antares-xpansion/xpansion_interfaces/ILogger.h"
 

@@ -1,4 +1,4 @@
-#include "antares-xpansion/lpnamer/main/Balancing.h"
+#include "antares-xpansion/balancing/Balancing.h"
 
 #include <array>
 #include <filesystem>
@@ -13,12 +13,12 @@
 #include "RandomDirGenerator.h"
 #include "antares-xpansion/balancing/InputBalancingParser.h"
 #include "antares-xpansion/balancing/SettingsConfigReader.h"
-#include "antares-xpansion/bellman_values/ProblemManager.h"
 #include "antares-xpansion/benders/logger/FilteredLogger.h"
 #include "antares-xpansion/benders/logger/Master.h"
 #include "antares-xpansion/benders/logger/User.h"
 #include "antares-xpansion/config_reader/ProblemGenerationConfigOptions.h"
 #include "antares-xpansion/evaluator/GreedyBalancingFinder.h"
+#include "antares-xpansion/lpnamer/ProblemManager.h"
 #include "antares-xpansion/lpnamer/main/ProblemGenerationForBalancing.h"
 #include "gtest/gtest.h"
 

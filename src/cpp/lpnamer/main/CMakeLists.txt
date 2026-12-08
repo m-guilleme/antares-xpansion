@@ -15,8 +15,6 @@ add_library(problem_generation_main)
 target_sources(problem_generation_main PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/ConfigurationManager.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ProblemGeneration.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/WaterValueCalculation.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/Balancing.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ProblemGenerationForBalancing.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ProblemGenerationOptimSimu.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ProblemGenerationExeOptions.cpp
@@ -24,9 +22,6 @@ target_sources(problem_generation_main PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/ConfigurationManager.h
         ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/ProblemGeneration.h
         ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/ProblemGenerationForWaterValueCalculation.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/WaterValueCalculation.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/Balancing.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/BalancingCandidatesUtils.h
         ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/ProblemGenerationForBalancing.h
         ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/ProblemGenerationOptimSimu.h
         ${CMAKE_CURRENT_SOURCE_DIR}/include/antares-xpansion/lpnamer/main/ProblemGenerationOptions.h
@@ -51,7 +46,7 @@ target_link_libraries(problem_generation_main
         ${PROJECT_NAME}::balancing_lib
         Antares::antares-solver-simulation
         ${PROJECT_NAME}::core
-        ${PROJECT_NAME}::bellman_values_lib
+        ${PROJECT_NAME}::lp_namer_problem_manager
 )
 
 target_include_directories(problem_generation_main

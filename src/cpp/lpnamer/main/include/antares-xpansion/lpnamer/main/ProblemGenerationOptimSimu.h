@@ -5,7 +5,7 @@
 #include <antares/solver/lps/LpsFromAntares.h>
 
 #include "ConfigurationManager.h"
-#include "antares-xpansion/bellman_values/ProblemManager.h"
+#include "antares-xpansion/lpnamer/ProblemManager.h"
 
 namespace Antares::Solver
 {

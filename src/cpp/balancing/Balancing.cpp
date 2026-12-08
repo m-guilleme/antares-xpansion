@@ -1,4 +1,4 @@
-#include "antares-xpansion/lpnamer/main/Balancing.h"
+#include "antares-xpansion/balancing/Balancing.h"
 
 #include <algorithm>
 #include <array>
@@ -20,8 +20,8 @@
 #include <antares/api/solver.h>
 #include <antares/solver/lps/LpsFromAntares.h>
 
+#include "antares-xpansion/balancing/BalancingCandidatesUtils.h"
 #include "antares-xpansion/balancing/utils.h"
-#include "antares-xpansion/lpnamer/main/BalancingCandidatesUtils.h"
 
 namespace
 {
