@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 
@@ -99,18 +100,21 @@ public:
         }
     }
 
+    /// @brief Store a problem (on disk and/or in memory). Thread safe: can be called
+    /// concurrently for different problems
     void setProblem(const Antares::Solver::WeeklyProblemId& pbId, std::shared_ptr<Problem> pb)
     {
-        problemIds_.emplace(pbId);
         if (cacheProblems_ || writePbFiles_)
         {
-            // problems are written to disk
+            // problems are written to disk, each in its own file: no lock needed
             saveProblemToFile(pbId, pb, problemsPath_.value());
         }
+        std::lock_guard lock(setProblemMutex_);
+        problemIds_.emplace(pbId);
         if (!cacheProblems_)
         {
             // problems are stored in memory
-            problems_[pbId] = pb;
+            problems_[pbId] = std::move(pb);
         }
     }
 
@@ -179,4 +183,5 @@ private:
       problemsPath_ = std::nullopt;     // needed only when reading problems from disk
     SolverFactory solverFactory_;       // needed to construct problems from disk
     SolverLogManager solverLogManager_; // needed to construct problems from disk
+    std::mutex setProblemMutex_;        // guards problemIds_ and problems_ in setProblem
 };

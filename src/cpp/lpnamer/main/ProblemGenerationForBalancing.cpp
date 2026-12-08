@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cctype>
 #include <iterator>
-#include <mutex>
 #include <ranges>
 #include <set>
 #include <stdexcept>
@@ -131,9 +130,9 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
 
     XpansionProblemsFromAntaresProvider adapter(lps);
     const std::vector<Antares::Solver::WeeklyProblemId> orderedPbIds(pbIds.begin(), pbIds.end());
-    std::mutex problemManagerMutex; // ProblemManager::setProblem is not thread safe
 
     // Compute the candidates bounds data from a problem, then hand it to the problem manager
+    // (ProblemManager::setProblem is thread safe: problems are saved in parallel)
     auto computeBoundsAndStoreProblem =
       [&](const Antares::Solver::WeeklyProblemId& pbId, const std::shared_ptr<Problem>& problem)
     {
@@ -141,7 +140,6 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
         forEachCandidate(areas,
                          [&](const std::string&, const std::string&, CandidateBase& c)
                          { c.computeAndSetOneWeekCapacityData(pbId, problem); });
-        std::lock_guard lock(problemManagerMutex);
         problemManager->setProblem(pbId, problem);
     };
 
