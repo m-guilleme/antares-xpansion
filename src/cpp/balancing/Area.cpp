@@ -216,13 +216,21 @@ double Area::higherThreshold() const
     return reliabilityStandard + reliabilityStandardDeadBandUp;
 }
 
-void Area::checkDecomCandidatesTypeAgainstDecomCandidateCapacities() const
+void Area::checkCandidatesTypeAgainstCandidateCapacities() const
 {
     for (const auto& [candidateName, candidate]: decommissioningCandidates)
     {
         if (candidate.type->decommissioningPotential < 0)
         {
             throw std::runtime_error("Decommissioning potential is negative");
+        }
+    }
+    for (const auto& [candidateName, candidate]: investmentCandidates)
+    {
+        if (candidate.type->expansionPotential < candidate.initInstalledCapacity)
+        {
+            throw std::runtime_error(
+              "Expansion potential is inferior to initial installed capacity");
         }
     }
 }

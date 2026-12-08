@@ -134,7 +134,7 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
     std::mutex problemManagerMutex; // ProblemManager::setProblem is not thread safe
 
     // Compute the candidates bounds data from a problem, then hand it to the problem manager
-    auto computeBoundsAndStore =
+    auto computeBoundsAndStoreProblem =
       [&](const Antares::Solver::WeeklyProblemId& pbId, const std::shared_ptr<Problem>& problem)
     {
         // Each thread only writes the boundsData entry of its own pbId (created beforehand)
@@ -156,19 +156,17 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
                                 LogUtils::LOGLEVEL::INFO,
                                 PROBLEM_GENERATION_LOGGER_CONTEXT);
         fillDispProdVarIndicesAndMarginalCosts(firstProblem, areas);
-        computeBoundsAndStore(firstPbId, firstProblem);
+        computeBoundsAndStoreProblem(firstPbId, firstProblem);
 
+        logger->display_message("Get candidate bounds data",
+                                LogUtils::LOGLEVEL::INFO,
+                                PROBLEM_GENERATION_LOGGER_CONTEXT);
         tbb::parallel_for_each(std::next(orderedPbIds.begin()),
                                orderedPbIds.end(),
                                [&](const Antares::Solver::WeeklyProblemId& pbId)
                                {
                                    auto problem = provideProblem(adapter, pbId);
-                                   logger->display_message("Get candidate bounds data for "
-                                                             + problemManager->getPbNameFromId(
-                                                               pbId),
-                                                           LogUtils::LOGLEVEL::INFO,
-                                                           PROBLEM_GENERATION_LOGGER_CONTEXT);
-                                   computeBoundsAndStore(pbId, problem);
+                                   computeBoundsAndStoreProblem(pbId, problem);
                                });
     }
 
@@ -181,7 +179,7 @@ void ProblemGenerationForBalancing::lpsToProblems(const Antares::Solver::LpsFrom
                             PROBLEM_GENERATION_LOGGER_CONTEXT);
     for (const auto& area: areas | std::views::values)
     {
-        area.checkDecomCandidatesTypeAgainstDecomCandidateCapacities();
+        area.checkCandidatesTypeAgainstCandidateCapacities();
     }
 
     restrictWeeksToGeneratedProblems();

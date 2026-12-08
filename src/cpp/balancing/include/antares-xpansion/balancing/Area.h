@@ -88,8 +88,8 @@ public:
     /// @brief Compute final candidates rentability
     void computeCandidatesRentability(const CapacityAction& action);
 
-    /// @brief Check decom candidates type against capacities retrieve from problems
-    void checkDecomCandidatesTypeAgainstDecomCandidateCapacities() const;
+    /// @brief Check candidates type against capacities retrieve from problems
+    void checkCandidatesTypeAgainstCandidateCapacities() const;
 
     /// @brief Get the criterion value above which the area is considered not balanced
     /// @return The higher threshold, derived from the reliability standard and its dead band
