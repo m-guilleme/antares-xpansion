@@ -1,0 +1,3 @@
+numpy==1.26.4
+xpress==9.8.0 # This should match the version of xpress used in xpansion.
+PyYAML
